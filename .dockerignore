@@ -1,0 +1,6 @@
+.git
+.gitverse
+__pycache__
+data
+tests
+README.md
