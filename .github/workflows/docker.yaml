@@ -1,0 +1,66 @@
+name: Docker verification and package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'compose.yaml'
+      - 'planner.py'
+      - 'static/**'
+      - '.github/workflows/docker.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify the Compose service
+        shell: bash
+        run: |
+          base=http://127.0.0.1:8000
+          ready() {
+            curl -fsS --retry 12 --retry-connrefused --retry-delay 1 "$base/api/tasks" >/dev/null
+          }
+          docker compose up --build -d
+          ready
+          curl -fsS "$base/" >/dev/null
+          curl -fsS "$base/planner.js" >/dev/null
+          test "$(docker compose exec -T planner id -u)" = 10001
+          echo 'HTTP and non-root container user verified'
+          task_id=$(curl -fsS "$base/api/tasks" -H 'Content-Type: application/json' \
+            -d '{"title":"CI smoke test","subject":"Demo","due_date":"2026-12-11","priority":"high"}' \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+          curl -fsS -X PUT "$base/api/tasks/$task_id/completed" \
+            -H 'Content-Type: application/json' -d '{"completed":true}' >/dev/null
+          docker compose down
+          docker compose up -d
+          ready
+          curl -fsS "$base/api/tasks" | python3 -c 'import json, sys; tasks=json.load(sys.stdin)["tasks"]; assert any(task["title"] == "CI smoke test" and task["completed"] for task in tasks)'
+          echo 'SQLite record and completed status survived container recreation'
+      - name: Pack the verified image
+        shell: bash
+        run: |
+          docker tag "$(docker compose images -q planner)" deadline-planner:ci
+          docker save deadline-planner:ci | gzip -c > deadline-planner-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deadline-planner-docker
+          path: deadline-planner-image.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Print service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Remove the runner's test container and volume
+        if: always()
+        run: docker compose down -v
