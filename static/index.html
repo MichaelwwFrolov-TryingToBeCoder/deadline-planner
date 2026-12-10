@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Дедлайн — учебный планировщик</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/planner.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><span>✓</span></span>
+      <span>Дедлайн<small>Учебный планировщик</small></span>
+    </a>
+    <nav aria-label="Статус заданий">
+      <button type="button" class="nav-button active" data-filter="all" aria-pressed="true">
+        <span class="nav-icon" aria-hidden="true">▤</span> Все задания
+      </button>
+      <button type="button" class="nav-button" data-filter="open" aria-pressed="false">
+        <span class="nav-icon" aria-hidden="true">◷</span> В работе
+      </button>
+      <button type="button" class="nav-button" data-filter="done" aria-pressed="false">
+        <span class="nav-icon" aria-hidden="true">✓</span> Выполнено
+      </button>
+    </nav>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div class="university">
+        <span class="university-name">РЭУ им. Г. В. Плеханова</span>
+        <span class="project-label">Учебный проект</span>
+      </div>
+      <time id="today-label"></time>
+    </header>
+    <div class="workspace">
+      <section class="hero" aria-labelledby="main-title">
+        <div>
+          <h1 id="main-title">Мои дедлайны</h1>
+          <p>Планируй задания и следи за сроками сдачи.</p>
+        </div>
+        <button id="new-task" class="button button-light" type="button">
+          <span aria-hidden="true">＋</span> Добавить задание
+        </button>
+      </section>
+      <section class="stats" aria-label="Сводка по заданиям">
+        <div class="stat"><span class="stat-icon blue" aria-hidden="true">◷</span><div><span class="stat-label">В работе</span><strong id="open-count">—</strong></div></div>
+        <div class="stat"><span class="stat-icon coral" aria-hidden="true">!</span><div><span class="stat-label">Просрочено</span><strong id="late-count">—</strong></div></div>
+        <div class="stat"><span class="stat-icon mint" aria-hidden="true">✓</span><div><span class="stat-label">Выполнено</span><strong id="done-count">—</strong></div></div>
+      </section>
+      <section class="board" aria-labelledby="list-title">
+        <div class="board-heading">
+          <h2 id="list-title">Все задания</h2>
+          <span class="order-note">По дате сдачи</span>
+        </div>
+        <p id="feedback" class="feedback" role="status" hidden></p>
+        <p id="empty" class="empty">Загрузка заданий…</p>
+        <div class="table-wrap">
+          <table id="task-table" hidden>
+            <thead>
+              <tr><th scope="col">Задание</th><th scope="col">Срок</th><th scope="col">Приоритет</th><th scope="col">Действия</th></tr>
+            </thead>
+            <tbody id="tasks"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <template id="task-row">
+    <tr>
+      <td class="task-cell">
+        <input type="checkbox" class="completed">
+        <div><strong class="task-title"></strong><small class="task-subject"></small></div>
+      </td>
+      <td><time class="due"></time><small class="due-note"></small></td>
+      <td><span class="priority"></span></td>
+      <td class="actions">
+        <button type="button" class="edit">Изменить</button>
+        <button type="button" class="delete">Удалить</button>
+      </td>
+    </tr>
+  </template>
+  <dialog id="task-dialog">
+    <form id="task-form">
+      <header class="dialog-heading">
+        <h2 id="dialog-title">Новое задание</h2>
+        <button type="button" id="close-dialog" class="close" aria-label="Закрыть">×</button>
+      </header>
+      <label>Название <input name="title" maxlength="100" placeholder="Например, решить задачи к семинару" required autofocus></label>
+      <label>Предмет <input name="subject" maxlength="60" placeholder="Например, теория вероятностей" required></label>
+      <div class="form-grid">
+        <label>Срок сдачи <input name="due_date" type="date" required></label>
+        <label><span id="priority-label">Приоритет</span>
+          <select name="priority" aria-labelledby="priority-label">
+            <option value="normal">Обычный</option>
+            <option value="high">Высокий</option>
+            <option value="low">Низкий</option>
+          </select>
+        </label>
+      </div>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button type="button" id="cancel-dialog" class="button button-quiet">Отмена</button>
+        <button type="submit" class="button button-primary">Сохранить</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
